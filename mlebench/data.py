@@ -27,6 +27,7 @@ from mlebench.utils import (
 
 logger = get_logger(__name__)
 cache = dc.Cache("cache", size_limit=2**26)  # 64 MB
+_CHECKSUM_BLOCK_SIZE = 1024 * 1024  # 1 MiB
 
 
 def create_prepared_dir(competition: Competition) -> None:
@@ -356,8 +357,8 @@ def get_checksum(fpath: Path) -> str:
 
     with open(fpath, "rb") as f:
         for chunk in tqdm(
-            iter(lambda: f.read(4_096), b""),
-            total=file_size // 4096,
+            iter(lambda: f.read(_CHECKSUM_BLOCK_SIZE), b""),
+            total=file_size // _CHECKSUM_BLOCK_SIZE,
             unit="B",
             unit_scale=True,
             disable=not show_progress,
