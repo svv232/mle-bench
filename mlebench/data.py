@@ -356,14 +356,15 @@ def get_checksum(fpath: Path) -> str:
     show_progress = file_size > 5_000_000_000
 
     with open(fpath, "rb") as f:
-        for chunk in tqdm(
-            iter(lambda: f.read(_CHECKSUM_BLOCK_SIZE), b""),
-            total=file_size // _CHECKSUM_BLOCK_SIZE,
+        with tqdm(
+            total=file_size,
             unit="B",
             unit_scale=True,
             disable=not show_progress,
-        ):
-            hash_md5.update(chunk)
+        ) as progress:
+            for chunk in iter(lambda: f.read(_CHECKSUM_BLOCK_SIZE), b""):
+                hash_md5.update(chunk)
+                progress.update(len(chunk))
 
     return hash_md5.hexdigest()
 

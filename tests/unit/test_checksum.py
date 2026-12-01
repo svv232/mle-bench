@@ -1,4 +1,5 @@
 import hashlib
+from unittest.mock import patch
 
 import pytest
 
@@ -24,5 +25,33 @@ def test_get_checksum_matches_md5_across_block_boundaries(tmp_path, size):
 
     try:
         assert get_checksum(path) == hashlib.md5(payload).hexdigest()
+    finally:
+        cache.clear()
+
+
+def test_get_checksum_progress_counts_bytes(tmp_path):
+    payload = b"checksum progress" * 7
+    path = tmp_path / "progress.bin"
+    path.write_bytes(payload)
+    updates = []
+
+    class Progress:
+        def __init__(self, **kwargs):
+            assert kwargs["total"] == len(payload)
+            assert kwargs["unit"] == "B"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def update(self, count):
+            updates.append(count)
+
+    try:
+        with patch("mlebench.data.tqdm", Progress):
+            assert get_checksum(path) == hashlib.md5(payload).hexdigest()
+        assert sum(updates) == len(payload)
     finally:
         cache.clear()
